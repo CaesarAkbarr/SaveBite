@@ -1,6 +1,7 @@
 import sqlite3
 import random
 import string
+from werkzeug.security import generate_password_hash
 
 DB_NAME = "savebite.db"
 
@@ -13,7 +14,20 @@ def init_db():
     conn = get_db()
     cur = conn.cursor()
 
-    # 1. Tabel Mitra (Toko Bakpia & Bakery)
+    # 1. Tabel Users (Login pakai username, role: 'pembeli' atau 'mitra')
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        nama_lengkap TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'pembeli',
+        mitra_id INTEGER NULL,
+        FOREIGN KEY (mitra_id) REFERENCES mitra(id)
+    )
+    """)
+
+    # 2. Tabel Mitra
     cur.execute("""
     CREATE TABLE IF NOT EXISTS mitra (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,7 +38,7 @@ def init_db():
     )
     """)
 
-    # 2. Tabel Produk Surplus
+    # 3. Tabel Produk Surplus
     cur.execute("""
     CREATE TABLE IF NOT EXISTS produk_surplus (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -40,21 +54,23 @@ def init_db():
     )
     """)
 
-    # 3. Tabel Transaksi Booking
+    # 4. Tabel Transaksi Booking
     cur.execute("""
     CREATE TABLE IF NOT EXISTS transaksi_booking (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         kode_booking TEXT UNIQUE NOT NULL,
         produk_id INTEGER NOT NULL,
+        user_id INTEGER NULL,
         nama_pembeli TEXT NOT NULL,
         jumlah INTEGER NOT NULL,
         total_bayar INTEGER NOT NULL,
         status TEXT DEFAULT 'MENUNGGU_AMBIL',
-        FOREIGN KEY (produk_id) REFERENCES produk_surplus(id)
+        FOREIGN KEY (produk_id) REFERENCES produk_surplus(id),
+        FOREIGN KEY (user_id) REFERENCES users(id)
     )
     """)
 
-    # Seed data awal jika tabel mitra masih kosong
+    # Seed data awal jika mitra masih kosong
     cur.execute("SELECT COUNT(*) FROM mitra")
     if cur.fetchone()[0] == 0:
         mitra_awal = [
@@ -79,6 +95,17 @@ def init_db():
                (mitra_id, nama_produk, harga_normal, diskon_persen, harga_diskon, stok, batas_ambil, gambar) 
                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             produk_awal
+        )
+
+        # Seed akun demo siap pakai (password: 123456)
+        users_awal = [
+            ("fafa", generate_password_hash("123456"), "Fafa (Mahasiswa UTY)", "pembeli", None),
+            ("admin_pathan", generate_password_hash("123456"), "Kasir Bakpia Pathan", "mitra", 1),
+            ("admin_parsley", generate_password_hash("123456"), "Admin Parsley Bakery", "mitra", 3),
+        ]
+        cur.executemany(
+            "INSERT INTO users (username, password_hash, nama_lengkap, role, mitra_id) VALUES (?, ?, ?, ?, ?)",
+            users_awal
         )
 
     conn.commit()
