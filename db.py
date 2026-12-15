@@ -14,7 +14,7 @@ def init_db():
     conn = get_db()
     cur = conn.cursor()
 
-    # 1. Tabel Users (Login pakai username, role: 'pembeli' atau 'mitra')
+    # 1. Tabel Users (ditambah status_akun: 'ACTIVE' atau 'PENDING')
     cur.execute("""
     CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,6 +23,7 @@ def init_db():
         nama_lengkap TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'pembeli',
         mitra_id INTEGER NULL,
+        status_akun TEXT NOT NULL DEFAULT 'ACTIVE',
         FOREIGN KEY (mitra_id) REFERENCES mitra(id)
     )
     """)
@@ -54,7 +55,7 @@ def init_db():
     )
     """)
 
-    # 4. Tabel Transaksi Booking
+    # 4. Tabel Transaksi Booking (ditambah created_at & konsistensi status 'MENUNGGU AMBIL')
     cur.execute("""
     CREATE TABLE IF NOT EXISTS transaksi_booking (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,7 +65,8 @@ def init_db():
         nama_pembeli TEXT NOT NULL,
         jumlah INTEGER NOT NULL,
         total_bayar INTEGER NOT NULL,
-        status TEXT DEFAULT 'MENUNGGU_AMBIL',
+        status TEXT DEFAULT 'MENUNGGU AMBIL',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (produk_id) REFERENCES produk_surplus(id),
         FOREIGN KEY (user_id) REFERENCES users(id)
     )
@@ -97,14 +99,14 @@ def init_db():
             produk_awal
         )
 
-        # Seed akun demo siap pakai (password: 123456)
+        # Seed akun demo (semua berstatus ACTIVE, password: 123456)
         users_awal = [
-            ("fafa", generate_password_hash("123456"), "Fafa (Mahasiswa UTY)", "pembeli", None),
-            ("admin_pathan", generate_password_hash("123456"), "Kasir Bakpia Pathan", "mitra", 1),
-            ("admin_parsley", generate_password_hash("123456"), "Admin Parsley Bakery", "mitra", 3),
+            ("fafa", generate_password_hash("123456"), "Fafa (Mahasiswa UTY)", "pembeli", None, "ACTIVE"),
+            ("admin_pathan", generate_password_hash("123456"), "Kasir Bakpia Pathan", "mitra", 1, "ACTIVE"),
+            ("admin_parsley", generate_password_hash("123456"), "Admin Parsley Bakery", "mitra", 3, "ACTIVE"),
         ]
         cur.executemany(
-            "INSERT INTO users (username, password_hash, nama_lengkap, role, mitra_id) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO users (username, password_hash, nama_lengkap, role, mitra_id, status_akun) VALUES (?, ?, ?, ?, ?, ?)",
             users_awal
         )
 
@@ -112,5 +114,11 @@ def init_db():
     conn.close()
 
 def generate_kode_booking():
-    angka = ''.join(random.choices(string.digits, k=4))
-    return f"SB-{angka}"
+    conn = get_db()
+    while True:
+        angka = ''.join(random.choices(string.digits, k=4))
+        kode = f"SB-{angka}"
+        ada = conn.execute("SELECT id FROM transaksi_booking WHERE kode_booking = ?", (kode,)).fetchone()
+        if not ada:
+            conn.close()
+            return kode
