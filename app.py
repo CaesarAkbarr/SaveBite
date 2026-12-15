@@ -1,15 +1,59 @@
 import os
+import uuid
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from db import get_db, init_db, generate_kode_booking
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "savebite-uty-growpath-secret-key")
+app.secret_key = os.environ.get("SECRET_KEY", "savebite-uty-growpath-v1-1-secret")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # Batas upload maksimal 2 MB
 
+UPLOAD_FOLDER = os.path.join("static", "img")
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+csrf = CSRFProtect(app)
 init_db()
+
+def allowed_file(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# Helper Auto-Expired Booking (berdasarkan waktu WIB / Asia/Jakarta)
+def cek_expired_booking():
+    now_wib = datetime.now(ZoneInfo("Asia/Jakarta"))
+    tanggal_hari_ini = now_wib.strftime("%Y-%m-%d")
+    jam_sekarang = now_wib.strftime("%H:%M")
+
+    conn = get_db()
+    aktif_list = conn.execute("""
+        SELECT t.id, t.produk_id, t.jumlah, t.created_at, p.batas_ambil
+        FROM transaksi_booking t
+        JOIN produk_surplus p ON t.produk_id = p.id
+        WHERE t.status = 'MENUNGGU AMBIL'
+    """).fetchall()
+
+    for row in aktif_list:
+        tgl_buat_wib = tanggal_hari_ini
+        if row["created_at"]:
+            try:
+                dt_utc = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("UTC"))
+                tgl_buat_wib = dt_utc.astimezone(ZoneInfo("Asia/Jakarta")).strftime("%Y-%m-%d")
+            except ValueError:
+                pass
+
+        if tgl_buat_wib < tanggal_hari_ini or (tgl_buat_wib == tanggal_hari_ini and jam_sekarang > row["batas_ambil"]):
+            conn.execute("UPDATE transaksi_booking SET status = 'KEDALUWARSA' WHERE id = ?", (row["id"],))
+            conn.execute("UPDATE produk_surplus SET stok = stok + ? WHERE id = ?", (row["jumlah"], row["produk_id"]))
+
+    conn.commit()
+    conn.close()
 
 def login_required(role=None):
     def decorator(f):
@@ -25,7 +69,7 @@ def login_required(role=None):
         return wrapper
     return decorator
 
-# --- AUTHENTICATION (USERNAME ONLY) ---
+# --- AUTHENTICATION (USERNAME ONLY + APPROVAL MITRA) ---
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -39,9 +83,14 @@ def register():
             flash("Lengkapi data dan pastikan password minimal 4 karakter.", "danger")
             return redirect(url_for("register"))
 
+        if role not in ["pembeli", "mitra"]:
+            role = "pembeli"
+
         if role == "mitra" and not mitra_id:
             flash("Akun Mitra wajib memilih toko terlebih dahulu.", "danger")
             return redirect(url_for("register"))
+
+        status_akun = "PENDING" if role == "mitra" else "ACTIVE"
 
         conn = get_db()
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
@@ -51,12 +100,17 @@ def register():
             return redirect(url_for("register"))
 
         conn.execute(
-            "INSERT INTO users (username, password_hash, nama_lengkap, role, mitra_id) VALUES (?, ?, ?, ?, ?)",
-            (username, generate_password_hash(password), nama_lengkap, role, mitra_id)
+            """INSERT INTO users (username, password_hash, nama_lengkap, role, mitra_id, status_akun)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (username, generate_password_hash(password), nama_lengkap, role, mitra_id, status_akun)
         )
         conn.commit()
         conn.close()
-        flash("Registrasi berhasil! Silakan login menggunakan username Anda.", "success")
+
+        if status_akun == "PENDING":
+            flash("Registrasi mitra berhasil! Akun Anda berstatus PENDING dan menunggu persetujuan admin.", "warning")
+        else:
+            flash("Registrasi berhasil! Silakan login menggunakan username Anda.", "success")
         return redirect(url_for("login"))
 
     conn = get_db()
@@ -75,6 +129,10 @@ def login():
         conn.close()
 
         if user and check_password_hash(user["password_hash"], password):
+            if user["status_akun"] != "ACTIVE":
+                flash("Akun mitra Anda sedang menunggu persetujuan admin.", "warning")
+                return redirect(url_for("login"))
+
             session.clear()
             session["user_id"] = user["id"]
             session["username"] = user["username"]
@@ -98,9 +156,10 @@ def logout():
     flash("Anda telah logout.", "info")
     return redirect(url_for("index"))
 
-# --- KATALOG & BOOKING ---
+# --- KATALOG, BOOKING & RIWAYAT PEMBELI ---
 @app.route("/")
 def index():
+    cek_expired_booking()
     kategori = request.args.get("kategori", "Semua")
     conn = get_db()
 
@@ -133,20 +192,30 @@ def book_produk(produk_id):
         return redirect(url_for("index"))
 
     conn = get_db()
-    produk = conn.execute("SELECT * FROM produk_surplus WHERE id = ?", (produk_id,)).fetchone()
+    cur = conn.cursor()
+    produk = cur.execute("SELECT * FROM produk_surplus WHERE id = ?", (produk_id,)).fetchone()
 
-    if not produk or produk["stok"] < jumlah:
+    if not produk:
         conn.close()
-        flash("Maaf, stok produk tidak mencukupi atau sudah habis!", "danger")
+        flash("Produk tidak ditemukan.", "danger")
+        return redirect(url_for("index"))
+
+    # Atomic Stock Update (mencegah race condition stok minus)
+    cur.execute(
+        "UPDATE produk_surplus SET stok = stok - ? WHERE id = ? AND stok >= ?",
+        (jumlah, produk_id, jumlah)
+    )
+    if cur.rowcount == 0:
+        conn.close()
+        flash("Maaf, stok produk tidak mencukupi atau baru saja habis direbut pembeli lain!", "danger")
         return redirect(url_for("index"))
 
     total_bayar = produk["harga_diskon"] * jumlah
     kode = generate_kode_booking()
 
-    conn.execute("UPDATE produk_surplus SET stok = stok - ? WHERE id = ?", (jumlah, produk_id))
-    conn.execute(
-        """INSERT INTO transaksi_booking (kode_booking, produk_id, user_id, nama_pembeli, jumlah, total_bayar)
-           VALUES (?, ?, ?, ?, ?, ?)""",
+    cur.execute(
+        """INSERT INTO transaksi_booking (kode_booking, produk_id, user_id, nama_pembeli, jumlah, total_bayar, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'MENUNGGU AMBIL')""",
         (kode, produk_id, session["user_id"], nama_pembeli, jumlah, total_bayar)
     )
     conn.commit()
@@ -158,7 +227,6 @@ def book_produk(produk_id):
 @login_required()
 def detail_booking(kode_booking):
     conn = get_db()
-    # Anti-IDOR: hanya pemilik transaksi yang bisa melihat bukti booking-nya
     transaksi = conn.execute("""
         SELECT t.*, p.nama_produk, p.batas_ambil, m.nama_toko, m.alamat
         FROM transaksi_booking t
@@ -174,10 +242,27 @@ def detail_booking(kode_booking):
 
     return render_template("booking.html", transaksi=transaksi)
 
+@app.route("/pesanan-saya")
+@login_required()
+def pesanan_saya():
+    cek_expired_booking()
+    conn = get_db()
+    riwayat = conn.execute("""
+        SELECT t.*, p.nama_produk, p.batas_ambil, m.nama_toko, m.alamat
+        FROM transaksi_booking t
+        JOIN produk_surplus p ON t.produk_id = p.id
+        JOIN mitra m ON p.mitra_id = m.id
+        WHERE t.user_id = ?
+        ORDER BY t.id DESC
+    """, (session["user_id"],)).fetchall()
+    conn.close()
+    return render_template("pesanan_saya.html", riwayat=riwayat)
+
 # --- DASHBOARD MITRA ---
 @app.route("/mitra", methods=["GET", "POST"])
 @login_required(role="mitra")
 def mitra_dashboard():
+    cek_expired_booking()
     conn = get_db()
     mitra_id = session["mitra_id"]
 
@@ -199,13 +284,27 @@ def mitra_dashboard():
             flash("Data produk tidak valid (diskon 1-99%, stok minimal 1).", "danger")
             return redirect(url_for("mitra_dashboard"))
 
+        # Handle Upload Gambar Opsional (max 2 MB, jpg/jpeg/png/webp)
+        nama_gambar = "default.jpg"
+        file_gambar = request.files.get("gambar")
+        if file_gambar and file_gambar.filename != "":
+            if not allowed_file(file_gambar.filename):
+                conn.close()
+                flash("Format gambar harus JPG, JPEG, PNG, atau WEBP.", "danger")
+                return redirect(url_for("mitra_dashboard"))
+
+            aman = secure_filename(file_gambar.filename)
+            ext = aman.rsplit(".", 1)[1].lower()
+            nama_gambar = f"{uuid.uuid4().hex[:10]}.{ext}"
+            file_gambar.save(os.path.join(UPLOAD_FOLDER, nama_gambar))
+
         harga_diskon = int(harga_normal * (100 - diskon_persen) / 100)
 
         conn.execute(
             """INSERT INTO produk_surplus 
-               (mitra_id, nama_produk, harga_normal, diskon_persen, harga_diskon, stok, batas_ambil)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (mitra_id, nama_produk, harga_normal, diskon_persen, harga_diskon, stok, batas_ambil)
+               (mitra_id, nama_produk, harga_normal, diskon_persen, harga_diskon, stok, batas_ambil, gambar)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (mitra_id, nama_produk, harga_normal, diskon_persen, harga_diskon, stok, batas_ambil, nama_gambar)
         )
         conn.commit()
         flash("Stok surplus berhasil ditambahkan ke etalase!", "success")
@@ -227,9 +326,8 @@ def mitra_dashboard():
 @login_required(role="mitra")
 def verifikasi_booking(kode_booking):
     conn = get_db()
-    # Anti-IDOR: pastikan kode booking milik toko mitra yang sedang login
     cek = conn.execute("""
-        SELECT t.id FROM transaksi_booking t
+        SELECT t.id, t.status FROM transaksi_booking t
         JOIN produk_surplus p ON t.produk_id = p.id
         WHERE t.kode_booking = ? AND p.mitra_id = ?
     """, (kode_booking, session["mitra_id"])).fetchone()
@@ -239,8 +337,13 @@ def verifikasi_booking(kode_booking):
         flash("Pesanan tidak ditemukan untuk toko Anda.", "danger")
         return redirect(url_for("mitra_dashboard"))
 
+    if cek["status"] != "MENUNGGU AMBIL":
+        conn.close()
+        flash(f"Pesanan {kode_booking} tidak dapat diverifikasi (status: {cek['status']}).", "warning")
+        return redirect(url_for("mitra_dashboard"))
+
     conn.execute(
-        "UPDATE transaksi_booking SET status = 'SELESAI_DIAMBIL' WHERE kode_booking = ?",
+        "UPDATE transaksi_booking SET status = 'SELESAI DIAMBIL' WHERE kode_booking = ?",
         (kode_booking,)
     )
     conn.commit()
@@ -249,4 +352,5 @@ def verifikasi_booking(kode_booking):
     return redirect(url_for("mitra_dashboard"))
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "1") == "1"
+    app.run(debug=debug_mode)

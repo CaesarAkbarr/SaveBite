@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Pesanan Saya</h2>
+<ul>
+  {% for r in riwayat %}
+    <li><a href="/booking/{{ r.kode_booking }}">{{ r.kode_booking }}</a> - {{ r.nama_produk }} ({{ r.status }})</li>
+  {% endfor %}
+</ul>
+{% endblock %}
