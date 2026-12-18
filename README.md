@@ -62,84 +62,38 @@ Platform web *hyper-local* berbasis **Click-and-Collect** yang menghubungkan UMK
 
 ---
 
-## 🚀 Instalasi & Cara Menjalankan
+## ⚡ Quick Start (Sekali Jalan)
 
-### 1. Prasyarat
-- **Python 3.10+** (disarankan menggunakan `venv` atau `uv`)
-- **Git**
+Pastikan **Python 3.10+** dan **Git** sudah terpasang di laptopmu. Pilih perintah sesuai OS:
 
-### 2. Clone Repository
-```bash
-git clone https://github.com/CaesarAkbarr/SaveBite.git
-cd SaveBite
+### Arch Linux (Fish Shell)
+```fish
+git clone https://github.com/CaesarAkbarr/SaveBite.git && cd SaveBite && python -m venv .venv && source .venv/bin/activate.fish && pip install -r requirements.txt && python app.py
 ```
 
-### 3. Buat & Aktifkan Virtual Environment
-
-* **Linux / Arch (Fish shell):**
-  ```fish
-  python -m venv .venv
-  source .venv/bin/activate.fish
-  ```
-* **Linux / macOS (Bash/Zsh):**
-  ```bash
-  python3 -m venv .venv
-  source .venv/bin/activate
-  ```
-* **Windows (PowerShell):**
-  ```powershell
-  python -m venv .venv
-  .venv\Scripts\Activate.ps1
-  ```
-
-### 4. Install Dependencies
-```bash
-pip install -r requirements.txt
+### Windows (PowerShell)
+```powershell
+git clone https://github.com/CaesarAkbarr/SaveBite.git; cd SaveBite; python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt; python app.py
 ```
-*(Jika menggunakan `uv`: `uv pip install -r requirements.txt`)*
+
+Setelah server jalan, buka browser dan akses:
+```text
+http://127.0.0.1:5000
+```
+
+> **Menjalankan ulang di kemudian hari** (tanpa perlu *clone* & *install* lagi):
+> - **Arch Linux:** `.venv/bin/python app.py`
+> - **Windows:** `.\.venv\Scripts\python.exe app.py`
+>
+> **Jika port `5000` sudah terpakai:**
+> - **Arch Linux:** `.venv/bin/flask run --debug --port 5001`
+> - **Windows:** `.\.venv\Scripts\flask.exe run --debug --port 5001`
 
 ---
 
 ## 🗄️ Setup Database (SQLite)
 
-SaveBite menggunakan **SQLite** sehingga tidak memerlukan instalasi server database terpisah.
-
-* **Jika file `schema.sql` tersedia:**
-  ```bash
-  sqlite3 savebite.db < schema.sql
-  ```
-  *(Sesuaikan nama file `.db` dengan konfigurasi di aplikasi Flask-mu)*
-
-* **Jika menggunakan script inisialisasi Python (misalnya `init_db.py` atau otomatis saat app dijalankan):**
-  ```bash
-  python init_db.py
-  ```
-
-* **Contoh Pengecekan Isi Database via Terminal:**
-  ```bash
-  sqlite3 savebite.db
-  ```
-  Di dalam prompt SQLite, jalankan:
-  ```sql
-  .tables
-  SELECT * FROM users;
-  .quit
-  ```
-
----
-
-## ▶️ Menjalankan Aplikasi
-
-Jalankan server Flask lokal:
-```bash
-python app.py
-```
-*(Atau menggunakan perintah Flask CLI: `flask run --debug`)*
-
-Buka browser dan akses alamat berikut:
-```text
-http://127.0.0.1:5000
-```
+SaveBite menggunakan **SQLite** sehingga tidak memerlukan instalasi server database terpisah. Inisialisasi tabel ditangani oleh **`db.py`**[cite: 1].
 
 ---
 
