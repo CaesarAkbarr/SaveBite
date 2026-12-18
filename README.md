@@ -13,9 +13,9 @@ Platform web *hyper-local* berbasis **Click-and-Collect** yang menghubungkan UMK
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 
 <p>
-  <img src="https://img.shields.io/badge/Event-Growpath%20Expo%20Season%204-orange?style=flat-square" alt="Event" />
-  <img src="https://img.shields.io/badge/Theme-Jagadhita%20Adhikarya-brown?style=flat-square" alt="Theme" />
-  <img src="https://img.shields.io/badge/Location-Yogyakarta-red?style=flat-square" alt="Location" />
+  <img src="[https://img.shields.io/badge/Event-Growpath%20Expo%20Season%204-orange?style=flat-square](https://img.shields.io/badge/Event-Growpath%20Expo%20Season%204-orange?style=flat-square)" alt="Event" />
+  <img src="[https://img.shields.io/badge/Theme-Jagadhita%20Adhikarya-brown?style=flat-square](https://img.shields.io/badge/Theme-Jagadhita%20Adhikarya-brown?style=flat-square)" alt="Theme" />
+  <img src="[https://img.shields.io/badge/Location-Yogyakarta-red?style=flat-square](https://img.shields.io/badge/Location-Yogyakarta-red?style=flat-square)" alt="Location" />
 </p>
 
 </div>
@@ -59,6 +59,87 @@ Platform web *hyper-local* berbasis **Click-and-Collect** yang menghubungkan UMK
 - **Backend:** Python (Flask)
 - **Database:** SQLite
 - **Frontend:** HTML, CSS, JavaScript
+
+---
+
+## 🚀 Instalasi & Cara Menjalankan
+
+### 1. Prasyarat
+- **Python 3.10+** (disarankan menggunakan `venv` atau `uv`)
+- **Git**
+
+### 2. Clone Repository
+```bash
+git clone https://github.com/CaesarAkbarr/SaveBite.git
+cd SaveBite
+```
+
+### 3. Buat & Aktifkan Virtual Environment
+
+* **Linux / Arch (Fish shell):**
+  ```fish
+  python -m venv .venv
+  source .venv/bin/activate.fish
+  ```
+* **Linux / macOS (Bash/Zsh):**
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  ```
+* **Windows (PowerShell):**
+  ```powershell
+  python -m venv .venv
+  .venv\Scripts\Activate.ps1
+  ```
+
+### 4. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+*(Jika menggunakan `uv`: `uv pip install -r requirements.txt`)*
+
+---
+
+## 🗄️ Setup Database (SQLite)
+
+SaveBite menggunakan **SQLite** sehingga tidak memerlukan instalasi server database terpisah.
+
+* **Jika file `schema.sql` tersedia:**
+  ```bash
+  sqlite3 savebite.db < schema.sql
+  ```
+  *(Sesuaikan nama file `.db` dengan konfigurasi di aplikasi Flask-mu)*
+
+* **Jika menggunakan script inisialisasi Python (misalnya `init_db.py` atau otomatis saat app dijalankan):**
+  ```bash
+  python init_db.py
+  ```
+
+* **Contoh Pengecekan Isi Database via Terminal:**
+  ```bash
+  sqlite3 savebite.db
+  ```
+  Di dalam prompt SQLite, jalankan:
+  ```sql
+  .tables
+  SELECT * FROM users;
+  .quit
+  ```
+
+---
+
+## ▶️ Menjalankan Aplikasi
+
+Jalankan server Flask lokal:
+```bash
+python app.py
+```
+*(Atau menggunakan perintah Flask CLI: `flask run --debug`)*
+
+Buka browser dan akses alamat berikut:
+```text
+http://127.0.0.1:5000
+```
 
 ---
 
