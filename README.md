@@ -13,9 +13,9 @@ Platform web *hyper-local* berbasis **Click-and-Collect** yang menghubungkan UMK
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 
 <p>
-  <img src="[https://img.shields.io/badge/Event-Growpath%20Expo%20Season%204-orange?style=flat-square](https://img.shields.io/badge/Event-Growpath%20Expo%20Season%204-orange?style=flat-square)" alt="Event" />
-  <img src="[https://img.shields.io/badge/Theme-Jagadhita%20Adhikarya-brown?style=flat-square](https://img.shields.io/badge/Theme-Jagadhita%20Adhikarya-brown?style=flat-square)" alt="Theme" />
-  <img src="[https://img.shields.io/badge/Location-Yogyakarta-red?style=flat-square](https://img.shields.io/badge/Location-Yogyakarta-red?style=flat-square)" alt="Location" />
+  <img src="https://img.shields.io/badge/Event-Growpath%20Expo%20Season%204-orange?style=flat-square" alt="Event" />
+  <img src="https://img.shields.io/badge/Theme-Jagadhita%20Adhikarya-brown?style=flat-square" alt="Theme" />
+  <img src="https://img.shields.io/badge/Location-Yogyakarta-red?style=flat-square" alt="Location" />
 </p>
 
 </div>
@@ -68,17 +68,53 @@ Pastikan **Python 3.10+** dan **Git** sudah terpasang di laptopmu. Pilih perinta
 
 ### Arch Linux (Fish Shell)
 ```fish
-git clone https://github.com/CaesarAkbarr/SaveBite.git && cd SaveBite && python -m venv .venv && source .venv/bin/activate.fish && pip install -r requirements.txt && python app.py
+git clone [https://github.com/CaesarAkbarr/SaveBite.git](https://github.com/CaesarAkbarr/SaveBite.git) && cd SaveBite && python -m venv .venv && source .venv/bin/activate.fish && pip install -r requirements.txt && python app.py
 ```
 
 ### Windows (PowerShell)
 ```powershell
-git clone https://github.com/CaesarAkbarr/SaveBite.git; cd SaveBite; python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt; python app.py
+git clone [https://github.com/CaesarAkbarr/SaveBite.git](https://github.com/CaesarAkbarr/SaveBite.git); cd SaveBite; python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt; python app.py
+```
+
+---
+
+## 💻 Instalasi & Menjalankan Manual
+
+Kalau lebih suka menjalankan langkah demi langkah:
+
+### 1. Clone Repositori & Masuk ke Folder Proyek
+```bash
+git clone [https://github.com/CaesarAkbarr/SaveBite.git](https://github.com/CaesarAkbarr/SaveBite.git)
+cd SaveBite
+```
+
+### 2. Buat & Aktifkan Virtual Environment (`.venv`)
+* **Arch Linux (Fish Shell):**
+  ```fish
+  python -m venv .venv
+  source .venv/bin/activate.fish
+  ```
+* **Windows (PowerShell):**
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  ```
+  > *Jika muncul error `execution policy` di PowerShell, jalankan sekali:*
+  > `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`
+
+### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Jalankan Aplikasi
+```bash
+python app.py
 ```
 
 Setelah server jalan, buka browser dan akses:
 ```text
-http://127.0.0.1:5000
+[http://127.0.0.1:5000](http://127.0.0.1:5000)
 ```
 
 > **Menjalankan ulang di kemudian hari** (tanpa perlu *clone* & *install* lagi):
@@ -93,7 +129,7 @@ http://127.0.0.1:5000
 
 ## 🗄️ Setup Database (SQLite)
 
-SaveBite menggunakan **SQLite** sehingga tidak memerlukan instalasi server database terpisah. Inisialisasi tabel ditangani oleh **`db.py`**[cite: 1].
+SaveBite menggunakan **SQLite** sehingga **tidak perlu** menginstall server database terpisah (seperti MySQL/MariaDB/XAMPP). Inisialisasi tabel ditangani oleh **`db.py`**.
 
 ---
 
