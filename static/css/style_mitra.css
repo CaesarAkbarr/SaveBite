@@ -1,0 +1,212 @@
+/* ==========================================================================
+   SaveBite - style.css (Vanilla CSS)
+   1 token | 2 dasar & komponen bersama | 3 ornamen Jogja | 4 dashboard mitra | 5 halaman pembeli
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+/* ---------- 1. Token ---------- */
+:root {
+  /* Palet utama (saran tim) */
+  --terracotta: #AF634A;
+  --cream: #F1E0C0;
+  --caramel: #DCAF7A;
+  --soft-brown: #BE8866;
+  --dark-brown: #8A4130;
+  --off-white: #FBF7F0;
+
+  /* Tambahan vintage */
+  --terracotta-tua: #984A33;   /* terracotta untuk permukaan yang memuat teks kecil (kontras aman) */
+  --sogan: #3A2418;            /* tinta teks, warna soga batik */
+  --muted: #6B4F3F;
+  --kuningan: #A8844A;         /* garis & ornamen, kuningan tua */
+  --bata: #A23A22;             /* harga diskon, merah bata */
+  --lumut: #5F6F4A;            /* status selesai */
+  --garis: rgba(168, 132, 74, .45);
+
+  --font-judul: 'Fraunces', Georgia, serif;
+  --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --radius: 6px;
+
+  /* Motif Kawung & Tumpal (SVG inline, tanpa file gambar) */
+  --kawung-terang: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23F1E0C0' stroke-opacity='.16'%3E%3Cellipse cx='22' cy='11' rx='7' ry='11'/%3E%3Cellipse cx='22' cy='33' rx='7' ry='11'/%3E%3Cellipse cx='11' cy='22' rx='11' ry='7'/%3E%3Cellipse cx='33' cy='22' rx='11' ry='7'/%3E%3C/svg%3E");
+  --kawung-gelap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23A8844A' stroke-opacity='.2'%3E%3Cellipse cx='22' cy='11' rx='7' ry='11'/%3E%3Cellipse cx='22' cy='33' rx='7' ry='11'/%3E%3Cellipse cx='11' cy='22' rx='11' ry='7'/%3E%3Cellipse cx='33' cy='22' rx='11' ry='7'/%3E%3C/svg%3E");
+  --tumpal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath d='M0 0h28L14 10z' fill='%23984A33'/%3E%3C/svg%3E");
+}
+
+/* ---------- 2. Dasar & komponen bersama ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--sogan);
+  font-family: var(--font);
+  line-height: 1.55;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-judul);
+  font-weight: 600;
+  color: var(--dark-brown);
+  line-height: 1.2;
+}
+a { color: var(--dark-brown); }
+:focus-visible { outline: 2px solid var(--dark-brown); outline-offset: 2px; }
+
+.btn {
+  display: inline-block;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.btn-primary { background: var(--dark-brown); color: var(--off-white); }
+.btn-primary:hover { background: #733420; }
+.btn-garis { background: transparent; color: var(--dark-brown); border-color: var(--kuningan); }
+.btn-sm { padding: 0.45rem 0.8rem; font-size: 0.875rem; }
+.btn-block { display: block; width: 100%; }
+
+.field { margin-bottom: 1rem; min-width: 0; }
+.field label { display: block; margin-bottom: 0.3rem; font-size: 0.875rem; font-weight: 600; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  color: var(--sogan);
+  background: #fff;
+  border: 1px solid #CDB58F;
+  border-radius: var(--radius);
+}
+.field input:focus { border-color: var(--dark-brown); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
+
+.flash { padding: 0.7rem 1rem; margin-bottom: 1rem; border-radius: var(--radius); background: var(--off-white); border: 1px solid var(--bata); color: var(--bata); }
+
+/* Kartu bercetak: bingkai ganda tipis ala karcis lama */
+.panel {
+  padding: 1.5rem;
+  background: var(--off-white);
+  border: 1px solid var(--garis);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 4px var(--off-white), inset 0 0 0 5px rgba(168, 132, 74, .28);
+}
+
+/* Navbar situs (Dev 2: pakai class ini di base.html) */
+.site-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.9rem 1.5rem;
+  background: var(--terracotta-tua) var(--kawung-terang);
+  color: var(--off-white);
+}
+.site-nav a { color: var(--off-white); text-decoration: none; font-weight: 600; }
+.site-nav .brand { font-family: var(--font-judul); font-size: 1.4rem; }
+
+/* Harga & diskon (Dev 2: pakai di kartu produk) */
+.harga-normal { color: var(--muted); text-decoration: line-through; font-family: var(--font-mono); }
+.harga-diskon { color: var(--bata); font-weight: 700; font-family: var(--font-mono); }
+.badge-diskon { padding: 0.15rem 0.5rem; border-radius: 4px; background: var(--bata); color: #fff; font: 700 0.8rem var(--font-mono); }
+
+/* ---------- 3. Ornamen Jogja (dipakai hemat: di header, pemisah, dan keadaan kosong) ---------- */
+.tumpal { height: 10px; background: var(--tumpal) repeat-x; }
+/* Pita tumpal di tepi atas kartu penting (pakai hemat, satu-dua kartu saja) */
+.pita { position: relative; overflow: hidden; padding-top: 2.25rem; }
+.pita::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10px; border-top: 4px solid var(--terracotta-tua); background: var(--tumpal) repeat-x; }
+.tugu { display: block; margin: 0 auto 1rem; color: var(--kuningan); }
+
+.ornamen { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0; }
+.ornamen::before, .ornamen::after { content: ""; flex: 1; height: 1px; background: var(--garis); }
+.ornamen i { width: 7px; height: 7px; background: var(--kuningan); transform: rotate(45deg); }
+
+/* ---------- 4. Dashboard mitra ---------- */
+.dash {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 3rem;
+  align-items: start;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.dash-side { position: sticky; top: 1.5rem; }
+
+.shop-card {
+  padding: 1.5rem;
+  background: var(--terracotta-tua) var(--kawung-terang);
+  color: var(--off-white);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.shop-card .emblem { display: block; margin-bottom: 0.7rem; color: var(--caramel); }
+.salam { margin: 0; font: 600 1.2rem var(--font-judul); color: var(--caramel); }
+.shop-card h1 { margin: 0.1rem 0 1.1rem; font-size: 1.8rem; color: #fff; }
+.shop-meta { margin: 0; }
+.shop-meta > div {
+  display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem;
+  padding: 0.35rem 0; font-size: 0.9rem;
+  border-top: 1px solid rgba(241, 224, 192, .25);
+}
+.shop-meta dt { color: var(--cream); }
+.shop-meta dd { margin: 0; font-weight: 500; }
+.dash-side .tumpal { margin-bottom: 1.5rem; }
+
+.side-title { margin: 0 0 1rem; font-size: 1.15rem; }
+.price-preview { min-height: 1.4em; margin: -0.35rem 0 1rem; font-size: 0.875rem; color: var(--muted); }
+
+.queue-head h2 { margin: 0 0 0.25rem; font-size: 1.9rem; }
+.queue-head p { margin: 0; color: var(--muted); }
+.queue-label { margin: 1.75rem 0 0.6rem; font-size: 1.05rem; }
+
+/* Antrean: satu blok, baris dipisah garis putus-putus seperti karcis */
+.queue { list-style: none; margin: 0; padding: 0; background: var(--off-white); border: 1px solid var(--garis); border-radius: var(--radius); }
+.stub {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 6.5rem 11rem;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+}
+.stub + .stub { border-top: 1px dashed var(--garis); }
+
+.stub-code { font: 700 1.05rem var(--font-mono); color: var(--dark-brown); }
+.stub--selesai .stub-code, .stub--kedaluwarsa .stub-code { color: var(--muted); font-weight: 500; }
+.stub-main { display: flex; flex-direction: column; min-width: 0; }
+.stub-main strong { font-weight: 600; }
+.stub-main span { font-size: 0.9rem; color: var(--muted); }
+.stub-total { font: 700 1rem var(--font-mono); text-align: right; }
+.stub-action { display: flex; justify-content: flex-end; }
+.stub-action form { margin: 0; }
+
+.status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 600; border-radius: 999px; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status--selesai { background: rgba(95, 111, 74, .14); color: var(--lumut); }
+.status--kedaluwarsa { background: rgba(138, 65, 48, .08); color: var(--muted); }
+
+.empty {
+  padding: 2.5rem 1.5rem; text-align: center;
+  background: var(--off-white) var(--kawung-gelap);
+  border: 1px dashed var(--garis); border-radius: var(--radius);
+}
+.empty strong { font: 600 1.25rem var(--font-judul); color: var(--dark-brown); }
+.empty p { margin: 0 auto 0.4rem; max-width: 46ch; }
+.empty p:last-child { margin-bottom: 0; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .dash { grid-template-columns: 1fr; gap: 2rem; }
+  .dash-side { position: static; }
+}
+@media (max-width: 640px) {
+  .stub { grid-template-columns: 1fr auto; grid-template-areas: "code total" "main main" "act act"; }
+  .stub-code { grid-area: code; }
+  .stub-total { grid-area: total; }
+  .stub-main { grid-area: main; }
+  .stub-action { grid-area: act; justify-content: flex-start; margin-top: 0.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+/* ---------- 5. Halaman pembeli (Dev 2 tambahkan di bawah ini) ---------- */
