@@ -1,13 +1,54 @@
 <!DOCTYPE html>
+{% set buyer_page = request.endpoint != 'mitra_dashboard' %}
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SaveBite - Selamatkan Rasa, Tekan Limbah</title>
+  <title>{% if buyer_page %}{% block title %}SaveBite{% endblock %}{% else %}SaveBite - Selamatkan Rasa, Tekan Limbah{% endif %}</title>
+  {% if buyer_page %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/aos/aos.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style_mitra.css') }}">
+  {% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body{% if buyer_page %} class="buyer"{% endif %}>
+  {% if buyer_page %}
+    <a class="skip-link" href="#main-content">Langsung ke isi</a>
+    <header>
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a class="brand" href="{{ url_for('index') }}">SaveBite</a>
+        <div class="nav-links">
+          {% if session.get('user_id') %}
+            <a href="{{ url_for('pesanan_saya') }}">Pesanan Saya</a>
+            {% if session.get('role') == 'mitra' %}
+              <a href="{{ url_for('mitra_dashboard') }}">Dashboard Mitra</a>
+            {% endif %}
+            <a href="{{ url_for('logout') }}">Keluar</a>
+          {% else %}
+            <a href="{{ url_for('login') }}">Masuk</a>
+            <a href="{{ url_for('register') }}">Daftar</a>
+          {% endif %}
+        </div>
+      </nav>
+      <div class="tumpal" aria-hidden="true"></div>
+    </header>
+    <main class="buyer-main" id="main-content" tabindex="-1">
+      {% set flash_labels = {'success': 'Berhasil', 'danger': 'Terjadi kesalahan',
+                             'warning': 'Perhatian', 'info': 'Info'} %}
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="flash flash--{{ category }}" role="{{ 'alert' if category == 'danger' else 'status' }}">
+          <strong>{{ flash_labels.get(category, 'Info') }}.</strong> {{ message }}
+        </p>
+      {% endfor %}
+  {% endif %}
   {% block content %}{% endblock %}
-  <script src="{{ url_for('static', filename='js/countdown.js') }}"></script>
+  {% if buyer_page %}
+    </main>
+    <footer class="buyer-footer">Pesan di sini, bayar dan ambil di toko.</footer>
+    <script src="{{ url_for('static', filename='vendor/aos/aos.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/buyer.js') }}" defer></script>
+  {% else %}
+    <script src="{{ url_for('static', filename='js/countdown.js') }}"></script>
+  {% endif %}
 </body>
 </html>

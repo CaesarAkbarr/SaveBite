@@ -1,10 +1,24 @@
 {% extends "base.html" %}
+{% block title %}Masuk - SaveBite{% endblock %}
 {% block content %}
-<h2>Login SaveBite</h2>
-<form method="POST">
-  <input type="text" name="username" placeholder="Username" required><br>
-  <input type="password" name="password" placeholder="Password" required><br>
-  <button type="submit">Masuk</button>
-</form>
-<p>Belum punya akun? <a href="/register">Daftar di sini</a></p>
+  <div class="auth-shell login">
+    <section class="auth-card panel">
+      <h1>Masuk</h1>
+      <p>Masuk untuk memesan dan melihat pesananmu.</p>
+      <div class="ornamen" aria-hidden="true"><i></i></div>
+      <form method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+      </form>
+      <p class="auth-link">Belum punya akun? <a href="{{ url_for('register') }}">Daftar</a></p>
+    </section>
+  </div>
 {% endblock %}

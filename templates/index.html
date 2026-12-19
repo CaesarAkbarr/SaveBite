@@ -1,4 +1,79 @@
 {% extends "base.html" %}
+{% from "_buyer.html" import rupiah %}
+{% block title %}Katalog - SaveBite{% endblock %}
 {% block content %}
-<h1>Katalog Flash Sale SaveBite</h1>
+  <h1 class="catalog-title">Selamatkan makanan, ambil di toko</h1>
+  <p>Pesan sekarang, bayar saat mengambil di toko.</p>
+  <div class="ornamen" aria-hidden="true"><i></i></div>
+  <nav id="kategori" class="category-nav" aria-label="Kategori produk">
+    <ul>
+      {% for kategori in ('Semua', 'Bakpia', 'Bakery') %}
+        <li><a class="btn btn-garis" href="{{ url_for('index', kategori=kategori, _anchor='kategori') }}"
+          {% if kategori == kategori_aktif or (kategori == 'Semua' and kategori_aktif not in ('Bakpia', 'Bakery')) %}
+            aria-current="page"
+          {% endif %}>{{ kategori }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  {% if produk_list %}
+    {% if not session.get('user_id') %}
+      <p class="buyer-note">Masuk untuk memesan, lalu pilih produk kembali.</p>
+    {% endif %}
+    <div class="catalog-grid">
+      {% for p in produk_list %}
+        <article class="product-card panel">
+          {% set default_photo = url_for('static', filename='img/default.jpg') %}
+          <div class="product-photo">
+            <span>Foto belum tersedia</span>
+            <img src="{{ url_for('static', filename='img/' ~ (p.gambar or 'default.jpg')) }}"
+                 alt="{{ p.nama_produk }}" width="640" height="400" loading="lazy"
+                 data-fallback="{{ default_photo }}" data-pending>
+            <button hidden type="button" class="btn btn-garis product-open" aria-haspopup="dialog"
+                    aria-controls="detail-{{ p.id }}" aria-label="Lihat detail {{ p.nama_produk }}">Lihat detail</button>
+          </div>
+          <div class="product-body">
+            {% set details %}
+            <p class="product-meta">
+              <span>{{ p.kategori }}</span>
+              <span class="badge-diskon">Diskon {{ p.diskon_persen }}%</span>
+            </p>
+            <h2>{{ p.nama_produk }}</h2>
+            <p>{{ p.nama_toko }}<br><span class="buyer-note">{{ p.alamat }}</span></p>
+            <p class="product-price">
+              <strong class="harga-diskon">{{ rupiah(p.harga_diskon) }}</strong>
+              <span>Harga normal <s class="harga-normal">{{ rupiah(p.harga_normal) }}</s></span>
+            </p>
+            <div class="ornamen" aria-hidden="true"><i></i></div>
+            <p class="pickup">
+              <span>Tersisa {{ p.stok }}</span>
+              <span>Ambil sebelum {{ p.batas_ambil }} WIB</span>
+            </p>
+            {% endset %}
+            {{ details }}
+            <form method="post" action="{{ url_for('book_produk', produk_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="field">
+                <label for="jumlah-{{ p.id }}">Jumlah</label>
+                <input id="jumlah-{{ p.id }}" name="jumlah" type="number" min="1" max="{{ p.stok }}" value="1" required>
+              </div>
+              <button class="btn btn-primary btn-block" type="submit">Pesan untuk diambil</button>
+            </form>
+          </div>
+          <dialog class="product-dialog panel" id="detail-{{ p.id }}" aria-label="{{ p.nama_produk }}">
+            <div class="product-body">
+              {{ details }}
+              <button type="button" class="btn btn-garis product-close">Tutup</button>
+            </div>
+          </dialog>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="empty">
+      <h2>Belum ada produk tersedia</h2>
+      <p>Coba kategori lain atau kembali lagi nanti.</p>
+      <a class="btn btn-garis" href="{{ url_for('index', _anchor='kategori') }}">Lihat semua</a>
+    </section>
+  {% endif %}
 {% endblock %}

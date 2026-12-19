@@ -1,0 +1,13 @@
+{% macro rupiah(amount) -%}
+  Rp{{ '{:,}'.format(amount | int).replace(',', '.') }}
+{%- endmacro %}
+
+{% macro order_status(status) -%}
+  {% set labels = {
+    'MENUNGGU AMBIL': ('menunggu', 'Menunggu diambil'),
+    'SELESAI DIAMBIL': ('selesai', 'Sudah diambil'),
+    'KEDALUWARSA': ('kedaluwarsa', 'Kedaluwarsa')
+  } %}
+  {% set kind, label = labels.get(status, ('lain', status or 'Status belum tersedia')) %}
+  <span class="status status--{{ kind }}">{{ label }}</span>
+{%- endmacro %}

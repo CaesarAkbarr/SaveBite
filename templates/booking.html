@@ -1,4 +1,29 @@
 {% extends "base.html" %}
+{% from "_buyer.html" import rupiah, order_status %}
+{% block title %}Bukti pesanan - SaveBite{% endblock %}
 {% block content %}
-<h1>Bukti Kode Booking Kasir</h1>
+  <article class="receipt panel pita" data-aos="fade-up">
+    <h1>Bukti pesanan</h1>
+    <div class="receipt-code">
+      <p>{{ 'Tunjukkan kode ini di kasir' if transaksi.status == 'MENUNGGU AMBIL' else 'Kode pesanan' }}</p>
+      <strong class="booking-code">{{ transaksi.kode_booking }}</strong>
+    </div>
+    <div class="ornamen" aria-hidden="true"><i></i></div>
+    <dl class="order-details">
+      <div><dt>Produk</dt><dd>{{ transaksi.nama_produk }}</dd></div>
+      <div><dt>Toko</dt><dd>{{ transaksi.nama_toko }}</dd></div>
+      <div><dt>Alamat</dt><dd>{{ transaksi.alamat }}</dd></div>
+      <div><dt>Jumlah</dt><dd>{{ transaksi.jumlah }}</dd></div>
+      <div><dt>Total</dt><dd class="harga-diskon">{{ rupiah(transaksi.total_bayar) }}</dd></div>
+      <div><dt>Batas ambil</dt><dd>{{ transaksi.batas_ambil }} WIB</dd></div>
+      <div><dt>Status</dt><dd>{{ order_status(transaksi.status) }}</dd></div>
+    </dl>
+    {% if transaksi.status == 'MENUNGGU AMBIL' %}
+      <p>Bayar di kasir saat mengambil pesanan.</p>
+    {% endif %}
+    <div class="buyer-actions">
+      <a class="btn btn-primary" href="{{ url_for('pesanan_saya') }}">Lihat pesanan saya</a>
+      <a class="btn btn-garis" href="{{ url_for('index') }}">Kembali ke katalog</a>
+    </div>
+  </article>
 {% endblock %}

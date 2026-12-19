@@ -1,9 +1,37 @@
 {% extends "base.html" %}
+{% from "_buyer.html" import rupiah, order_status %}
+{% block title %}Pesanan Saya - SaveBite{% endblock %}
 {% block content %}
-<h2>Pesanan Saya</h2>
-<ul>
-  {% for r in riwayat %}
-    <li><a href="/booking/{{ r.kode_booking }}">{{ r.kode_booking }}</a> - {{ r.nama_produk }} ({{ r.status }})</li>
-  {% endfor %}
-</ul>
+  <h1 class="orders-title">Pesanan Saya</h1>
+  <div class="ornamen" aria-hidden="true"><i></i></div>
+  {% if riwayat %}
+    <ul class="order-list" data-aos="fade-up">
+      {% for r in riwayat %}
+        <li class="order-row">
+          <div class="order-head">
+            <span class="booking-code">{{ r.kode_booking }}</span>
+            {{ order_status(r.status) }}
+          </div>
+          <div>
+            <h2>{{ r.nama_produk }}</h2>
+            <p>{{ r.nama_toko }}</p>
+          </div>
+          <div class="ornamen" aria-hidden="true"><i></i></div>
+          <dl class="order-details">
+            <div><dt>Jumlah</dt><dd>{{ r.jumlah }}</dd></div>
+            <div><dt>Total</dt><dd class="harga-diskon">{{ rupiah(r.total_bayar) }}</dd></div>
+            <div><dt>Batas ambil</dt><dd>{{ r.batas_ambil }} WIB</dd></div>
+          </dl>
+          <a class="btn {{ 'btn-primary' if r.status == 'MENUNGGU AMBIL' else 'btn-garis' }}" href="{{ url_for('detail_booking', kode_booking=r.kode_booking) }}"
+             aria-label="Lihat bukti {{ r.kode_booking }}">Lihat bukti</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <section class="empty">
+      <h2>Belum ada pesanan</h2>
+      <p>Pesanan yang kamu buat akan muncul di sini.</p>
+      <a class="btn btn-garis" href="{{ url_for('index') }}">Lihat katalog</a>
+    </section>
+  {% endif %}
 {% endblock %}
