@@ -279,9 +279,23 @@ def mitra_dashboard():
 
         batas_ambil = request.form.get("batas_ambil", "21:30").strip()
 
-        if not nama_produk or harga_normal < 1000 or not (1 <= diskon_persen <= 99) or stok < 1:
+        # Validasi jam jual / batas ambil (20:00 - 21:30 WIB sesuai PRD)
+        try:
+            jam_ambil = datetime.strptime(batas_ambil, "%H:%M").time()
+            jam_buka = datetime.strptime("20:00", "%H:%M").time()
+            jam_tutup = datetime.strptime("21:30", "%H:%M").time()
+            jam_valid = jam_buka <= jam_ambil <= jam_tutup
+        except ValueError:
+            jam_valid = False
+
+        if not nama_produk or harga_normal < 1000 or not (50 <= diskon_persen <= 70) or stok < 1:
             conn.close()
-            flash("Data produk tidak valid (diskon 1-99%, stok minimal 1).", "danger")
+            flash("Data produk tidak valid (diskon wajib 50-70%, harga minimal Rp1.000, stok minimal 1).", "danger")
+            return redirect(url_for("mitra_dashboard"))
+
+        if not jam_valid:
+            conn.close()
+            flash("Batas ambil harus berada di jam operasional flash sale (20:00 - 21:30 WIB).", "danger")
             return redirect(url_for("mitra_dashboard"))
 
         # Handle Upload Gambar Opsional (max 2 MB, jpg/jpeg/png/webp)

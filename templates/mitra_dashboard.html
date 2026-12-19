@@ -20,8 +20,9 @@
     <div class="stub-action">
       {% if kelas == 'menunggu' %}
         <form method="post"
-              action="{{ url_for('mitra_verifikasi', kode_booking=b.kode_booking) }}"
+              action="{{ url_for('verifikasi_booking', kode_booking=b.kode_booking) }}"
               onsubmit="return confirm('Pesanan {{ b.kode_booking }} sudah dibayar dan diambil pembeli?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-primary btn-sm">Konfirmasi diambil</button>
         </form>
       {% else %}
@@ -58,6 +59,8 @@
       <h2 id="judul-form" class="side-title">Tambah produk surplus</h2>
 
       <form method="post" action="{{ url_for('mitra_dashboard') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
         <div class="field">
           <label for="nama_produk">Nama produk</label>
           <input type="text" id="nama_produk" name="nama_produk" required maxlength="80"
@@ -70,8 +73,8 @@
             <input type="number" id="harga_normal" name="harga_normal" min="1000" step="500" required>
           </div>
           <div class="field">
-            <label for="diskon_persen">Diskon (%)</label>
-            <input type="number" id="diskon_persen" name="diskon_persen" min="1" max="99" required>
+            <label for="diskon_persen">Diskon (50–70%)</label>
+            <input type="number" id="diskon_persen" name="diskon_persen" min="50" max="70" required>
           </div>
         </div>
 
@@ -85,8 +88,8 @@
             <input type="number" id="stok" name="stok" min="1" required>
           </div>
           <div class="field">
-            <label for="batas_ambil">Batas ambil</label>
-            <input type="time" id="batas_ambil" name="batas_ambil" value="21:30" required>
+            <label for="batas_ambil">Batas ambil (20:00–21:30)</label>
+            <input type="time" id="batas_ambil" name="batas_ambil" value="21:30" min="20:00" max="21:30" required>
           </div>
         </div>
 
@@ -147,7 +150,7 @@
     function hitung() {
       var h = parseInt(harga.value, 10);
       var d = parseInt(diskon.value, 10);
-      if (!h || !d || d < 1 || d > 99) { out.textContent = kosong; return; }
+      if (!h || !d || d < 50 || d > 70) { out.textContent = kosong; return; }
       var jual = Math.round(h * (100 - d) / 100);
       out.textContent = 'Harga jual pembeli: Rp' + jual.toLocaleString('id-ID');
     }
