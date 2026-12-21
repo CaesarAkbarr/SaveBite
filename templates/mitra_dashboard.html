@@ -197,5 +197,12 @@
     harga.addEventListener('input', hitung);
     diskon.addEventListener('input', hitung);
   })();
+
+  // Auto-refresh setiap 10 detik untuk memantau pesanan baru (jeda saat mengetik)
+  setInterval(function () {
+    const aktif = document.activeElement;
+    if (aktif && ['INPUT', 'TEXTAREA', 'SELECT'].includes(aktif.tagName)) return;
+    location.reload();
+  }, 10000);
 </script>
 {% endblock %}

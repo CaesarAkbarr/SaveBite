@@ -20,7 +20,7 @@
     const jam = String(Math.floor(diff / 3600000)).padStart(2, '0');
     const menit = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
     const detik = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
-    el.textContent = `${jam}:${menit}:${detik}`;
+    el.textContent = `${jam}:${menit}:${detik} WIB`;
   }
 
   updateCountdown();

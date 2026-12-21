@@ -67,11 +67,12 @@ if (window.AOS && document.querySelector('[data-aos]')) {
 
 // Cegah double-submit saat pembeli memesan produk
 for (const form of document.querySelectorAll('form[action*="/book/"]')) {
-  form.addEventListener('submit', function () {
+  form.addEventListener('submit', function (event) {
     const btn = form.querySelector('button[type="submit"]');
     if (!btn) return;
     if (btn.disabled) {
-      return false;
+      event.preventDefault();
+      return;
     }
     btn.disabled = true;
     btn.textContent = 'Memproses...';
