@@ -86,7 +86,19 @@ a { color: var(--dark-brown); }
 .field input:focus { border-color: var(--dark-brown); }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
 
+.site-nav .nav-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
 .flash { padding: 0.7rem 1rem; margin-bottom: 1rem; border-radius: var(--radius); background: var(--off-white); border: 1px solid var(--bata); color: var(--bata); }
+.flash--success { color: var(--lumut); border-color: currentColor; }
+.flash--warning { color: var(--dark-brown); border-color: currentColor; }
+.flash--info { color: var(--sogan); border-color: currentColor; }
+.buyer-note { color: var(--muted); font-size: .875rem; }
+.mitra-main > .flash { max-width: 1180px; width: calc(100% - 3rem); margin: 1.25rem auto 0; }
+.mitra-main .auth-shell { max-width: 32.5rem; margin: 3.4375rem auto 2.5rem; padding: 0 1rem; }
+.mitra-main .auth-card > h1 { margin: 0 0 .5rem; font-size: 1.875rem; }
+.mitra-main .auth-card > h1 + p { margin: 0; color: var(--muted); font-size: .9375rem; }
+.mitra-main .auth-link { margin: 1rem 0 0; font-size: .875rem; }
+.mitra-main .auth-link a { font-weight: 700; }
+
 
 /* Kartu bercetak: bingkai ganda tipis ala karcis lama */
 .panel {
@@ -179,7 +191,11 @@ a { color: var(--dark-brown); }
 .stub-main strong { font-weight: 600; }
 .stub-main span { font-size: 0.9rem; color: var(--muted); }
 .stub-total { font: 700 1rem var(--font-mono); text-align: right; }
-.stub-action { display: flex; justify-content: flex-end; }
+.stub--stok { grid-template-columns: minmax(0, 1fr) auto; }
+.stub-action { display: flex; justify-content: flex-end; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.stok-form { display: flex; gap: .35rem; align-items: center; }
+.stok-input { width: 4.5rem; padding: .45rem .55rem; font: inherit; font-size: .875rem; color: var(--sogan); background: #fff; border: 1px solid #CDB58F; border-radius: var(--radius); }
+.stok-input:focus { border-color: var(--dark-brown); }
 .stub-action form { margin: 0; }
 
 .status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.7rem; font-size: 0.8rem; font-weight: 600; border-radius: 999px; }
@@ -205,6 +221,7 @@ a { color: var(--dark-brown); }
   .stub-code { grid-area: code; }
   .stub-total { grid-area: total; }
   .stub-main { grid-area: main; }
+  .stub--stok { grid-template-columns: 1fr; grid-template-areas: "main" "act"; }
   .stub-action { grid-area: act; justify-content: flex-start; margin-top: 0.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

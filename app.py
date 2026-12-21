@@ -4,7 +4,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, session
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from db import get_db, init_db, generate_kode_booking
@@ -15,7 +15,8 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # Batas upload maksimal 2 MB
 
-UPLOAD_FOLDER = os.path.join("static", "img")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", os.path.join(BASE_DIR, "static", "img"))
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -26,6 +27,15 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 # --- ERROR HANDLERS ---
+@app.errorhandler(CSRFError)
+def csrf_error(e):
+    flash("Sesi formulir habis atau tidak valid. Silakan ulangi.", "warning")
+    if request.endpoint in ("mitra_login", "login", "register"):
+        return redirect(url_for(request.endpoint))
+    if session.get("role") == "mitra":
+        return redirect(url_for("mitra_dashboard"))
+    return redirect(url_for("index"))
+
 @app.errorhandler(413)
 def file_terlalu_besar(e):
     flash("Ukuran foto maksimal 2 MB. Silakan kompres atau pilih gambar lain.", "danger")
@@ -35,6 +45,8 @@ def file_terlalu_besar(e):
 
 @app.errorhandler(404)
 def halaman_tidak_ditemukan(e):
+    if request.path.startswith("/static/") or request.path == "/favicon.ico":
+        return "", 404
     flash("Halaman yang Anda tuju tidak ditemukan.", "warning")
     if session.get("role") == "mitra":
         return redirect(url_for("mitra_dashboard"))
@@ -108,7 +120,7 @@ def register():
         nama_lengkap = request.form.get("nama_lengkap", "").strip()
         password = request.form.get("password", "")
         role = request.form.get("role", "pembeli")
-        mitra_id = request.form.get("mitra_id") if role == "mitra" else None
+        mitra_id = request.form.get("mitra_id", type=int) if role == "mitra" else None
 
         if not username or not nama_lengkap or len(password) < 4:
             flash("Lengkapi data dan pastikan password minimal 4 karakter.", "danger")
@@ -117,13 +129,17 @@ def register():
         if role not in ["pembeli", "mitra"]:
             role = "pembeli"
 
-        if role == "mitra" and not mitra_id:
-            flash("Akun Mitra wajib memilih toko terlebih dahulu.", "danger")
-            return redirect(url_for("register"))
-
         status_akun = "PENDING" if role == "mitra" else "ACTIVE"
 
         conn = get_db()
+        if role == "mitra" and not (
+            mitra_id is not None and 0 < mitra_id <= 2**63 - 1
+            and conn.execute("SELECT id FROM mitra WHERE id = ?", (mitra_id,)).fetchone()
+        ):
+            conn.close()
+            flash("Toko mitra yang dipilih tidak valid.", "danger")
+            return redirect(url_for("register"))
+
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         if existing:
             conn.close()
@@ -293,7 +309,7 @@ def book_produk(produk_id):
         return redirect(url_for("index"))
 
     total_bayar = produk["harga_diskon"] * jumlah
-    kode = generate_kode_booking()
+    kode = generate_kode_booking(conn)
 
     cur.execute(
         """INSERT INTO transaksi_booking (kode_booking, produk_id, user_id, nama_pembeli, jumlah, total_bayar, status)
@@ -308,6 +324,7 @@ def book_produk(produk_id):
 @app.route("/booking/<kode_booking>")
 @login_required(role="pembeli")
 def detail_booking(kode_booking):
+    cek_expired_booking()
     conn = get_db()
     transaksi = conn.execute("""
         SELECT t.*, p.nama_produk, p.batas_ambil, m.nama_toko, m.alamat

@@ -1,12 +1,15 @@
+import os
 import sqlite3
 import random
 import string
 from werkzeug.security import generate_password_hash
 
-DB_NAME = "savebite.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_NAME = os.environ.get("DB_NAME", os.path.join(BASE_DIR, "savebite.db"))
 
 def get_db():
     conn = sqlite3.connect(DB_NAME)
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -113,12 +116,17 @@ def init_db():
     conn.commit()
     conn.close()
 
-def generate_kode_booking():
-    conn = get_db()
-    while True:
-        angka = ''.join(random.choices(string.digits, k=4))
-        kode = f"SB-{angka}"
-        ada = conn.execute("SELECT id FROM transaksi_booking WHERE kode_booking = ?", (kode,)).fetchone()
-        if not ada:
+def generate_kode_booking(conn=None):
+    owns_connection = conn is None
+    if owns_connection:
+        conn = get_db()
+    try:
+        while True:
+            angka = ''.join(random.choices(string.digits, k=4))
+            kode = f"SB-{angka}"
+            ada = conn.execute("SELECT id FROM transaksi_booking WHERE kode_booking = ?", (kode,)).fetchone()
+            if not ada:
+                return kode
+    finally:
+        if owns_connection:
             conn.close()
-            return kode
