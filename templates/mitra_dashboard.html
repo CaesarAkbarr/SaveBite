@@ -58,7 +58,7 @@
     <section class="panel pita" aria-labelledby="judul-form">
       <h2 id="judul-form" class="side-title">Tambah produk surplus</h2>
 
-      <form method="post" action="{{ url_for('mitra_dashboard') }}">
+      <form method="post" action="{{ url_for('mitra_dashboard') }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="field">
@@ -93,7 +93,10 @@
           </div>
         </div>
 
-        <!-- v1.1 (PRD 4.4): tambahkan enctype="multipart/form-data" di <form> dan input file name="gambar" di sini -->
+        <div class="field">
+          <label for="gambar">Foto produk (opsional, maks. 2 MB)</label>
+          <input type="file" id="gambar" name="gambar" accept=".jpg,.jpeg,.png,.webp,image/*">
+        </div>
 
         <button type="submit" class="btn btn-primary btn-block">Simpan produk</button>
       </form>
