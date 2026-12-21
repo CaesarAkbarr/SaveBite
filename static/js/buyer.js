@@ -64,3 +64,16 @@ if (window.AOS && document.querySelector('[data-aos]')) {
     offset: 24
   });
 }
+
+// Cegah double-submit saat pembeli memesan produk
+for (const form of document.querySelectorAll('form[action*="/book/"]')) {
+  form.addEventListener('submit', function () {
+    const btn = form.querySelector('button[type="submit"]');
+    if (!btn) return;
+    if (btn.disabled) {
+      return false;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Memproses...';
+  });
+}
