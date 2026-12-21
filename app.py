@@ -25,6 +25,28 @@ init_db()
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# --- ERROR HANDLERS ---
+@app.errorhandler(413)
+def file_terlalu_besar(e):
+    flash("Ukuran foto maksimal 2 MB. Silakan kompres atau pilih gambar lain.", "danger")
+    if session.get("role") == "mitra":
+        return redirect(url_for("mitra_dashboard"))
+    return redirect(url_for("index"))
+
+@app.errorhandler(404)
+def halaman_tidak_ditemukan(e):
+    flash("Halaman yang Anda tuju tidak ditemukan.", "warning")
+    if session.get("role") == "mitra":
+        return redirect(url_for("mitra_dashboard"))
+    return redirect(url_for("index"))
+
+@app.errorhandler(500)
+def server_error(e):
+    flash("Terjadi kesalahan pada server. Silakan coba lagi beberapa saat.", "danger")
+    if session.get("role") == "mitra":
+        return redirect(url_for("mitra_dashboard"))
+    return redirect(url_for("index"))
+
 # Helper Auto-Expired Booking (berdasarkan waktu WIB / Asia/Jakarta)
 def cek_expired_booking():
     now_wib = datetime.now(ZoneInfo("Asia/Jakarta"))
@@ -202,7 +224,7 @@ def mitra_login():
         flash("Username atau password salah.", "danger")
         return redirect(url_for("mitra_login"))
 
-    return render_template("login.html")
+    return render_template("mitra_login.html")
 
 @app.route("/logout")
 def logout():
@@ -216,7 +238,6 @@ def logout():
 # --- KATALOG, BOOKING & RIWAYAT PEMBELI ---
 @app.route("/")
 def index():
-    # Akun Mitra langsung diarahkan ke Dashboard Mitra
     if session.get("role") == "mitra":
         return redirect(url_for("mitra_dashboard"))
 
@@ -386,6 +407,11 @@ def mitra_dashboard():
         return redirect(url_for("mitra_dashboard"))
 
     toko = conn.execute("SELECT * FROM mitra WHERE id = ?", (mitra_id,)).fetchone()
+    produk_list = conn.execute("""
+        SELECT * FROM produk_surplus
+        WHERE mitra_id = ?
+        ORDER BY id DESC
+    """, (mitra_id,)).fetchall()
     booking_list = conn.execute("""
         SELECT t.*, p.nama_produk
         FROM transaksi_booking t
@@ -395,7 +421,68 @@ def mitra_dashboard():
     """, (mitra_id,)).fetchall()
     conn.close()
 
-    return render_template("mitra_dashboard.html", toko=toko, booking_list=booking_list)
+    return render_template("mitra_dashboard.html", toko=toko, produk_list=produk_list, booking_list=booking_list)
+
+@app.route("/mitra/produk/<int:produk_id>/stok", methods=["POST"])
+@login_required(role="mitra")
+def ubah_stok_produk(produk_id):
+    try:
+        stok_baru = int(request.form.get("stok", -1))
+    except ValueError:
+        stok_baru = -1
+
+    if stok_baru < 0:
+        flash("Stok tidak boleh bernilai negatif.", "danger")
+        return redirect(url_for("mitra_dashboard"))
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE produk_surplus SET stok = ? WHERE id = ? AND mitra_id = ?",
+        (stok_baru, produk_id, session["mitra_id"])
+    )
+    conn.commit()
+    diubah = cur.rowcount
+    conn.close()
+
+    if diubah:
+        flash("Stok produk berhasil diperbarui.", "success")
+    else:
+        flash("Produk tidak ditemukan untuk toko Anda.", "danger")
+    return redirect(url_for("mitra_dashboard"))
+
+@app.route("/mitra/produk/<int:produk_id>/hapus", methods=["POST"])
+@login_required(role="mitra")
+def hapus_produk(produk_id):
+    conn = get_db()
+    cek_produk = conn.execute(
+        "SELECT id FROM produk_surplus WHERE id = ? AND mitra_id = ?",
+        (produk_id, session["mitra_id"])
+    ).fetchone()
+
+    if not cek_produk:
+        conn.close()
+        flash("Produk tidak ditemukan untuk toko Anda.", "danger")
+        return redirect(url_for("mitra_dashboard"))
+
+    ada_transaksi = conn.execute(
+        "SELECT COUNT(*) FROM transaksi_booking WHERE produk_id = ?",
+        (produk_id,)
+    ).fetchone()[0]
+
+    if ada_transaksi > 0:
+        # Jika sudah ada riwayat transaksi, set stok jadi 0 agar tidak merusak riwayat booking
+        conn.execute("UPDATE produk_surplus SET stok = 0 WHERE id = ?", (produk_id,))
+        conn.commit()
+        conn.close()
+        flash("Produk sudah memiliki riwayat pesanan, jadi stok dinolkan agar disembunyikan dari katalog.", "warning")
+        return redirect(url_for("mitra_dashboard"))
+
+    conn.execute("DELETE FROM produk_surplus WHERE id = ?", (produk_id,))
+    conn.commit()
+    conn.close()
+    flash("Produk berhasil dihapus dari etalase.", "success")
+    return redirect(url_for("mitra_dashboard"))
 
 @app.route("/mitra/verifikasi/<kode_booking>", methods=["POST"])
 @login_required(role="mitra")

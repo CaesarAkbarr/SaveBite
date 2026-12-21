@@ -51,6 +51,7 @@
         <div><dt>Kategori</dt><dd>{{ toko.kategori }}</dd></div>
         <div><dt>Alamat</dt><dd>{{ toko.alamat }}</dd></div>
         <div><dt>Tutup pukul</dt><dd>{{ toko.jam_tutup }}</dd></div>
+        <div><dt>Sisa waktu</dt><dd id="countdown-flash">memuat...</dd></div>
       </dl>
     </section>
     <div class="tumpal" aria-hidden="true"></div>
@@ -103,7 +104,7 @@
     </section>
   </aside>
 
-  <!-- Kolom utama: antrean pesanan -->
+  <!-- Kolom utama: antrean pesanan & daftar produk -->
   <section class="dash-main" aria-labelledby="judul-antrean">
     <header class="queue-head">
       <h2 id="judul-antrean">Pesanan malam ini</h2>
@@ -137,6 +138,41 @@
         <p>Monggo ditunggu, pesanan muncul di sini begitu pembeli melakukan booking.</p>
         <p>Pastikan produk surplus hari ini sudah ditambahkan sebelum pukul 20.00.</p>
       </div>
+    {% endif %}
+
+    <!-- Daftar stok produk aktif toko -->
+    <div class="ornamen" aria-hidden="true"><i></i></div>
+    <header class="queue-head">
+      <h2 id="judul-stok">Stok produk toko</h2>
+      <p>{{ produk_list | length }} produk terdaftar di etalase.</p>
+    </header>
+
+    {% if produk_list %}
+      <ul class="queue">
+        {% for p in produk_list %}
+          <li class="stub">
+            <div class="stub-main">
+              <strong>{{ p.nama_produk }}</strong>
+              <span>{{ rupiah(p.harga_diskon) }} (Diskon {{ p.diskon_persen }}%) &middot; Batas {{ p.batas_ambil }} WIB</span>
+            </div>
+
+            <div class="stub-action" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <form method="post" action="{{ url_for('ubah_stok_produk', produk_id=p.id) }}" style="display:flex; gap:0.35rem; align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="number" name="stok" min="0" value="{{ p.stok }}" aria-label="Stok {{ p.nama_produk }}" style="width:4.5rem;">
+                <button type="submit" class="btn btn-garis btn-sm">Ubah</button>
+              </form>
+              <form method="post" action="{{ url_for('hapus_produk', produk_id=p.id) }}"
+                    onsubmit="return confirm('Hapus {{ p.nama_produk }} dari etalase?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-garis btn-sm">Hapus</button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="buyer-note">Belum ada produk surplus. Tambahkan lewat form di samping.</p>
     {% endif %}
   </section>
 
