@@ -25,10 +25,12 @@
           {% endif %}
           <a href="{{ url_for('logout') }}">Keluar</a>
         {% elif request.endpoint == 'mitra_login' %}
+          <a href="{{ url_for('index') }}">Katalog</a>
           <a href="{{ url_for('register') }}">Daftar Mitra</a>
         {% else %}
           <a href="{{ url_for('login') }}">Masuk</a>
           <a href="{{ url_for('register') }}">Daftar</a>
+          <a href="{{ url_for('mitra_login') }}">Portal Mitra</a>
         {% endif %}
       </div>
     </nav>
