@@ -1,20 +1,3 @@
-const role = document.querySelector('#role');
-const shop = document.querySelector('#mitra-id');
-
-if (role && shop) {
-  const shopField = document.querySelector('#mitra-field');
-
-  function syncShopField() {
-    const isMitra = role.value === 'mitra';
-    shopField.hidden = !isMitra;
-    shop.disabled = !isMitra;
-    shop.required = isMitra;
-  }
-
-  role.addEventListener('change', syncShopField);
-  syncShopField();
-}
-
 for (const image of document.querySelectorAll('.product-photo img')) {
   const placeholder = image.previousElementSibling;
 

@@ -3,8 +3,8 @@
 {% block content %}
   <div class="auth-shell">
     <section class="auth-card panel">
-      <h1>Daftar</h1>
-      <p>Pilih jenis akun dan isi data untuk membuat akun.</p>
+      <h1>Daftar sebagai pembeli</h1>
+      <p>Buat akun untuk memesan produk surplus di SaveBite.</p>
       <div class="ornamen" aria-hidden="true"><i></i></div>
       <form method="post" action="{{ url_for('register') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -21,23 +21,6 @@
           <input type="password" id="password" name="password" autocomplete="new-password"
                  minlength="4" aria-describedby="password-hint" required>
           <p class="buyer-note" id="password-hint">Minimal 4 karakter.</p>
-        </div>
-        <div class="field">
-          <label for="role">Jenis akun</label>
-          <select id="role" name="role" aria-describedby="role-hint">
-            <option value="pembeli">Pembeli</option>
-            <option value="mitra">Mitra</option>
-          </select>
-          <p class="buyer-note" id="role-hint">Akun mitra menunggu persetujuan admin.</p>
-        </div>
-        <div class="field" id="mitra-field">
-          <label for="mitra-id">Toko (khusus mitra)</label>
-          <select id="mitra-id" name="mitra_id">
-            <option value="">Pilih toko</option>
-            {% for m in mitra_list %}
-              <option value="{{ m.id }}">{{ m.nama_toko }}</option>
-            {% endfor %}
-          </select>
         </div>
         <button class="btn btn-primary btn-block" type="submit">Daftar</button>
       </form>

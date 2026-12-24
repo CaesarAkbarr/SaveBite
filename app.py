@@ -119,27 +119,12 @@ def register():
         username = request.form.get("username", "").strip().lower()
         nama_lengkap = request.form.get("nama_lengkap", "").strip()
         password = request.form.get("password", "")
-        role = request.form.get("role", "pembeli")
-        mitra_id = request.form.get("mitra_id", type=int) if role == "mitra" else None
 
         if not username or not nama_lengkap or len(password) < 4:
             flash("Lengkapi data dan pastikan password minimal 4 karakter.", "danger")
             return redirect(url_for("register"))
 
-        if role not in ["pembeli", "mitra"]:
-            role = "pembeli"
-
-        status_akun = "PENDING" if role == "mitra" else "ACTIVE"
-
         conn = get_db()
-        if role == "mitra" and not (
-            mitra_id is not None and 0 < mitra_id <= 2**63 - 1
-            and conn.execute("SELECT id FROM mitra WHERE id = ?", (mitra_id,)).fetchone()
-        ):
-            conn.close()
-            flash("Toko mitra yang dipilih tidak valid.", "danger")
-            return redirect(url_for("register"))
-
         existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
         if existing:
             conn.close()
@@ -148,23 +133,16 @@ def register():
 
         conn.execute(
             """INSERT INTO users (username, password_hash, nama_lengkap, role, mitra_id, status_akun)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (username, generate_password_hash(password), nama_lengkap, role, mitra_id, status_akun)
+               VALUES (?, ?, ?, 'pembeli', NULL, 'ACTIVE')""",
+            (username, generate_password_hash(password), nama_lengkap)
         )
         conn.commit()
         conn.close()
 
-        if status_akun == "PENDING":
-            flash("Registrasi mitra berhasil! Akun Anda berstatus PENDING dan menunggu persetujuan admin.", "warning")
-            return redirect(url_for("mitra_login"))
-
         flash("Registrasi berhasil! Silakan login menggunakan username Anda.", "success")
         return redirect(url_for("login"))
 
-    conn = get_db()
-    mitra_list = conn.execute("SELECT * FROM mitra").fetchall()
-    conn.close()
-    return render_template("register.html", mitra_list=mitra_list)
+    return render_template("register.html")
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
